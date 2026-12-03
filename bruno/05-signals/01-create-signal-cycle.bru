@@ -1,0 +1,30 @@
+meta {
+  name: Create Signal (CYCLE)
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/api/v1/signals
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "deviceId": {{deviceId}},
+    "groupId": {{groupId}},
+    "name": "Temp",
+    "tagAddress": "R0001",
+    "publishMode": "CYCLE",
+    "scanRateMs": 1000,
+    "restExposed": true,
+    "description": "Ramping temperature register"
+  }
+}
+
+script:post-response {
+  if (res.body && res.body.id) {
+    bru.setEnvVar("cycleSignalId", String(res.body.id));
+  }
+}

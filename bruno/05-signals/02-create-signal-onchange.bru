@@ -1,0 +1,30 @@
+meta {
+  name: Create Signal (ON_CHANGE)
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/api/v1/signals
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "deviceId": {{deviceId}},
+    "groupId": {{groupId}},
+    "name": "StatusCode",
+    "tagAddress": "K0001",
+    "publishMode": "ON_CHANGE",
+    "scanRateMs": 500,
+    "restExposed": true,
+    "description": "Status code register (writable)"
+  }
+}
+
+script:post-response {
+  if (res.body && res.body.id) {
+    bru.setEnvVar("onchangeSignalId", String(res.body.id));
+  }
+}

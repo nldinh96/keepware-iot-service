@@ -1,0 +1,17 @@
+meta {
+  name: Update Channel
+  type: http
+  seq: 4
+}
+
+put {
+  url: {{baseUrl}}/api/v1/channels/{{channelId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "description": "Line 1 Simulator (Updated)"
+  }
+}

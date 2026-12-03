@@ -1,0 +1,24 @@
+meta {
+  name: Configure MQTT Client
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{baseUrl}}/api/v1/iot-gateway/mqtt-clients
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "name": "MqttCustomAgent",
+    "publishMode": "CYCLE",
+    "brokerUrl": "tcp://localhost:1883",
+    "topic": "iot/telemetry/custom",
+    "rateMs": 1000,
+    "qos": 1,
+    "wideFormat": true,
+    "enabled": true
+  }
+}

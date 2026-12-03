@@ -1,0 +1,18 @@
+meta {
+  name: Update Signal
+  type: http
+  seq: 5
+}
+
+put {
+  url: {{baseUrl}}/api/v1/signals/{{cycleSignalId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "scanRateMs": 1000,
+    "description": "Ramping temperature register (Updated)"
+  }
+}

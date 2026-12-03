@@ -1,0 +1,28 @@
+meta {
+  name: Create Device
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/api/v1/devices
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "channelId": {{channelId}},
+    "name": "Motor01",
+    "assetCode": "MTR-01",
+    "scanModeRateMs": 1000,
+    "dataCollection": true,
+    "description": "Main Motor 01"
+  }
+}
+
+script:post-response {
+  if (res.body && res.body.id) {
+    bru.setEnvVar("deviceId", String(res.body.id));
+  }
+}

@@ -1,0 +1,15 @@
+meta {
+  name: List Signal Groups
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/api/v1/signal-groups?deviceId={{deviceId}}
+  body: none
+  auth: none
+}
+
+params:query {
+  deviceId: {{deviceId}}
+}

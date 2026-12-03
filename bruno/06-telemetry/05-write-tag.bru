@@ -1,0 +1,18 @@
+meta {
+  name: Write Tag Value
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{baseUrl}}/api/v1/telemetry/write
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "signalId": {{onchangeSignalId}},
+    "value": 42
+  }
+}

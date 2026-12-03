@@ -1,0 +1,23 @@
+meta {
+  name: Configure REST Server
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{baseUrl}}/api/v1/iot-gateway/rest-servers
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "name": "RestServerDefault",
+    "port": 39320,
+    "useHttps": false,
+    "allowAnonymous": false,
+    "enableWriteEndpoint": true,
+    "corsAllowedOrigins": "*",
+    "enabled": true
+  }
+}

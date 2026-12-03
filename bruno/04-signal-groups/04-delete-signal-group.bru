@@ -1,0 +1,11 @@
+meta {
+  name: Delete Signal Group
+  type: http
+  seq: 4
+}
+
+delete {
+  url: {{baseUrl}}/api/v1/signal-groups/{{groupId}}
+  body: none
+  auth: none
+}

@@ -1,0 +1,15 @@
+meta {
+  name: History Telemetry (Cycle)
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/api/v1/telemetry/history?measurement=device_telemetry
+  body: none
+  auth: none
+}
+
+params:query {
+  measurement: device_telemetry
+}

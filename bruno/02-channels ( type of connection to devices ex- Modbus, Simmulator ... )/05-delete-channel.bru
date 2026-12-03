@@ -1,0 +1,11 @@
+meta {
+  name: Delete Channel
+  type: http
+  seq: 5
+}
+
+delete {
+  url: {{baseUrl}}/api/v1/channels/{{channelId}}
+  body: none
+  auth: none
+}

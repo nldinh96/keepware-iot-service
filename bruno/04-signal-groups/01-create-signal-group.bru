@@ -1,0 +1,25 @@
+meta {
+  name: Create Signal Group
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/api/v1/signal-groups
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "deviceId": {{deviceId}},
+    "name": "Sensors",
+    "description": "Device sensor tags"
+  }
+}
+
+script:post-response {
+  if (res.body && res.body.id) {
+    bru.setEnvVar("groupId", String(res.body.id));
+  }
+}

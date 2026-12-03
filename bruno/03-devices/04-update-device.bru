@@ -1,0 +1,19 @@
+meta {
+  name: Update Device
+  type: http
+  seq: 4
+}
+
+put {
+  url: {{baseUrl}}/api/v1/devices/{{deviceId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "scanModeRateMs": 1000,
+    "dataCollection": true,
+    "description": "Main Motor 01 (Updated)"
+  }
+}

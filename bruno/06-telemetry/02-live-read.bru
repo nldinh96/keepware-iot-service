@@ -1,0 +1,15 @@
+meta {
+  name: Live Read Signals
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/api/v1/telemetry/live?signalIds={{cycleSignalId}},{{onchangeSignalId}}
+  body: none
+  auth: none
+}
+
+params:query {
+  signalIds: {{cycleSignalId}},{{onchangeSignalId}}
+}

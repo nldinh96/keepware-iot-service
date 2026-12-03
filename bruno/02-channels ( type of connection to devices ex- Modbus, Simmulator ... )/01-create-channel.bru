@@ -1,0 +1,25 @@
+meta {
+  name: Create Channel
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/api/v1/channels
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "name": "SimLine1",
+    "driver": "Simulator",
+    "description": "Line 1 Simulator"
+  }
+}
+
+script:post-response {
+  if (res.body && res.body.id) {
+    bru.setEnvVar("channelId", String(res.body.id));
+  }
+}
