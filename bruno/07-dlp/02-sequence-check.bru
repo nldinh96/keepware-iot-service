@@ -1,0 +1,32 @@
+meta {
+  name: Sequence Check (0 Missing / 0 Dup)
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/api/v1/dlp/sequence-check?tagPath=DemoDlp.Sim01.RampSeq
+  body: none
+  auth: none
+}
+
+params:query {
+  tagPath: DemoDlp.Sim01.RampSeq
+  ~sinceIso: 2026-12-11T00:00:00Z
+}
+
+docs {
+  # Kiểm tra mất / trùng chuỗi số (0 Missing, 0 Duplicate)
+
+  Dành cho tag Simulator tăng tuần tự step `+1` (mặc định `DemoDlp.Sim01.RampSeq`, `RAMP(1000, 1, 100000, 1)`).
+
+  ### Query Params
+  - `tagPath` *(bắt buộc)*: Full tag path trong `processed_telemetry`.
+  - `sinceIso` *(tùy chọn, bỏ dấu `~` để bật)*: Lọc từ mốc thời gian ISO-8601 UTC (vd `2026-12-11T00:00:00Z`).
+
+  ### Ý nghĩa Response
+  - **minValue .. maxValue**: Khoảng giá trị nhỏ nhất -> lớn nhất đã nhận.
+  - **missingCount / missingSample**: Số bước nhảy bị thiếu trong `[minValue..maxValue]` (**PASS khi = 0**).
+  - **duplicateValueCount**: Số giá trị bị ghi lặp (**PASS khi = 0**).
+  - **countByIngestSource**: Phân bổ số dòng từ `MQTT` vs `FAILOVER`.
+}

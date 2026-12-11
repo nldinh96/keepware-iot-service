@@ -1,0 +1,24 @@
+meta {
+  name: DLP Stats (Overview)
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/v1/dlp/stats
+  body: none
+  auth: none
+}
+
+docs {
+  # Thống kê tổng quan Data Loss Prevention (DLP)
+
+  Truy vấn trực tiếp PostgreSQL + bộ đếm runtime để kiểm chứng luồng chính (MQTT) và luồng failover (DataLogger ODBC -> Reconcile Job):
+
+  - **mqttConnected**: Trạng thái kết nối MQTT Consumer tới Mosquitto (`true` = đang online).
+  - **processedTotal / processedFromMqtt / processedFromFailover**: Số bản ghi trong `processed_telemetry` theo nguồn ingest.
+  - **duplicateTagTsValueGroups**: Số nhóm `(full_tag_path, source_ts, tag_value)` bị trùng trong DB (**phải = 0**).
+  - **failoverRawTotal / failoverRawUnsynced / failoverRawSynced**: Số dòng trong bảng tạm `kepware_failover_raw`.
+  - **dlqTotal**: Số bản ghi lỗi parse nằm trong `telemetry_dlq`.
+  - **runtimeCounters**: Bộ đếm từ lúc start app (`mqttDuplicatesSkipped`, `failoverDuplicatesSkipped` cho biết số bản ghi trùng đã được `SHA-256(tag|ts|val)` + `ON CONFLICT DO NOTHING` lọc bỏ).
+}

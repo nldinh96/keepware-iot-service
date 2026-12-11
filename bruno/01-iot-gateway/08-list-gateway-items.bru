@@ -1,0 +1,15 @@
+meta {
+  name: List Gateway Items
+  type: http
+  seq: 8
+}
+
+get {
+  url: {{baseUrl}}/api/v1/iot-gateway/items?agentName=MqttCustomAgent
+  body: none
+  auth: none
+}
+
+params:query {
+  agentName: MqttCustomAgent
+}

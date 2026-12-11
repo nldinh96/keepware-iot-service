@@ -13,5 +13,13 @@ spring:
 mqtt:
   enabled: false
 
+dlp:
+  reconcile:
+    enabled: false
+    fixed-delay-ms: 60000
+    batch-size: 100
+  dedup:
+    timestamp-precision-ms: 1
+
 influx:
   enabled: false

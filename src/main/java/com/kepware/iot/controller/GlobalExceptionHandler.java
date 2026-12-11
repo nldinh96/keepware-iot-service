@@ -1,5 +1,6 @@
 package com.kepware.iot.controller;
 
+import com.influxdb.exceptions.InfluxException;
 import com.kepware.iot.kepware.KepwareException;
 import jakarta.persistence.EntityNotFoundException;
 import org.springframework.http.HttpStatus;
@@ -36,6 +37,17 @@ public class GlobalExceptionHandler {
                 ? HttpStatus.valueOf(ex.getStatusCode().value())
                 : HttpStatus.BAD_GATEWAY;
         return ProblemDetail.forStatusAndDetail(status, ex.getMessage());
+    }
+
+    @ExceptionHandler(InfluxException.class)
+    public ProblemDetail handleInflux(InfluxException ex) {
+        HttpStatus status = ex.status() >= 400 && ex.status() < 600
+                ? HttpStatus.valueOf(ex.status())
+                : HttpStatus.BAD_GATEWAY;
+        String detail = ex.getMessage() != null && !ex.getMessage().isBlank()
+                ? "InfluxDB request failed: " + ex.getMessage()
+                : "InfluxDB is unreachable";
+        return ProblemDetail.forStatusAndDetail(status, detail);
     }
 
     @ExceptionHandler(IllegalStateException.class)

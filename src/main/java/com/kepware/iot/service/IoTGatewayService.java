@@ -6,9 +6,11 @@ import com.kepware.iot.domain.PublishMode;
 import com.kepware.iot.domain.entity.IoTGatewayAgentEntity;
 import com.kepware.iot.domain.entity.SignalEntity;
 import com.kepware.iot.domain.repository.IoTGatewayAgentRepository;
+import com.kepware.iot.domain.repository.SignalRepository;
 import com.kepware.iot.dto.IoTGatewayDtos.*;
 import com.kepware.iot.kepware.KepwareConfigClient;
 import com.kepware.iot.kepware.KepwareNameHelper;
+import jakarta.persistence.EntityNotFoundException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -26,15 +28,18 @@ public class IoTGatewayService {
 
     private final KepwareConfigClient kepwareClient;
     private final IoTGatewayAgentRepository agentRepository;
+    private final SignalRepository signalRepository;
     private final KepwareProperties kepwareProperties;
 
     public IoTGatewayService(
             KepwareConfigClient kepwareClient,
             IoTGatewayAgentRepository agentRepository,
+            SignalRepository signalRepository,
             KepwareProperties kepwareProperties
     ) {
         this.kepwareClient = kepwareClient;
         this.agentRepository = agentRepository;
+        this.signalRepository = signalRepository;
         this.kepwareProperties = kepwareProperties;
     }
 
@@ -50,7 +55,7 @@ public class IoTGatewayService {
                 mqtt.cycleTopic(),
                 mqtt.cycleRateMs(),
                 1,
-                true,
+                false,
                 true
         ));
 
@@ -84,8 +89,8 @@ public class IoTGatewayService {
 
         boolean isCycle = req.publishMode() == PublishMode.CYCLE;
         int publishType = isCycle ? 0 : 1; // 0 = Interval, 1 = On Data Change
-        boolean wideFormat = req.wideFormat() != null ? req.wideFormat() : isCycle;
-        int publishFormat = wideFormat ? 1 : 0; // 0 = Narrow Format, 1 = Wide Format
+        boolean wideFormat = Boolean.TRUE.equals(req.wideFormat());
+        int publishFormat = wideFormat ? 1 : 0; // 0 = Narrow Format (100k RAM buffer), 1 = Wide Format (no RAM buffer)
         int rateMs = req.rateMs() != null ? req.rateMs() : kepwareProperties.mqttDefaults().cycleRateMs();
         int qos = req.qos() != null ? req.qos() : 1;
         String brokerUrl = (req.brokerUrl() != null && !req.brokerUrl().isBlank())
@@ -180,15 +185,102 @@ public class IoTGatewayService {
         return kepwareClient.getList(IOT_GATEWAY, REST_SERVERS);
     }
 
+    public RegisterGatewayTagResponse registerTag(RegisterGatewayTagRequest req) {
+        KepwareNameHelper.validateKepwareName(req.agentName(), "Agent name");
+        AgentType resolvedType = resolveAgentType(req.agentName(), req.agentType());
+        String collection = toCollection(resolvedType);
+
+        SignalEntity signal = null;
+        if (req.signalId() != null) {
+            signal = signalRepository.findById(req.signalId())
+                    .orElseThrow(() -> new EntityNotFoundException("Signal not found: " + req.signalId()));
+        }
+
+        String fullTagPath = (req.fullTagPath() != null && !req.fullTagPath().isBlank())
+                ? req.fullTagPath().trim()
+                : (signal != null ? signal.getFullTagPath() : null);
+        if (fullTagPath == null || fullTagPath.isBlank()) {
+            throw new IllegalArgumentException("Either signalId or fullTagPath must be provided");
+        }
+
+        String itemName = (req.itemName() != null && !req.itemName().isBlank())
+                ? req.itemName().trim()
+                : (signal != null && req.fullTagPath() == null
+                        ? signal.getIotItemName()
+                        : KepwareNameHelper.toIoTItemName(fullTagPath));
+        KepwareNameHelper.validateKepwareName(itemName, "IoT item name");
+
+        int scanRateMs = Math.max(10, req.scanRateMs() != null
+                ? req.scanRateMs()
+                : (signal != null ? signal.getScanRateMs() : 1000));
+        double deadband = req.deadbandPercent() != null
+                ? req.deadbandPercent()
+                : (signal != null ? signal.getDeadbandPercent() : 0.0);
+        boolean sendEveryScan = req.sendEveryScan() != null
+                ? req.sendEveryScan()
+                : resolveDefaultSendEveryScan(req.agentName(), resolvedType, signal);
+        boolean enabled = req.enabled() == null || req.enabled();
+
+        upsertIoTItem(collection, req.agentName(), itemName, fullTagPath, scanRateMs, deadband, sendEveryScan, enabled);
+        return new RegisterGatewayTagResponse(
+                req.agentName(), resolvedType, itemName, fullTagPath, scanRateMs, deadband, sendEveryScan, enabled
+        );
+    }
+
+    public List<Map<String, Object>> listAgentItems(String agentName, AgentType agentType) {
+        KepwareNameHelper.validateKepwareName(agentName, "Agent name");
+        AgentType resolvedType = resolveAgentType(agentName, agentType);
+        return kepwareClient.getList(IOT_GATEWAY, toCollection(resolvedType), agentName, IOT_ITEMS);
+    }
+
+    public void unregisterTag(String agentName, AgentType agentType, Long signalId, String fullTagPath, String itemName) {
+        KepwareNameHelper.validateKepwareName(agentName, "Agent name");
+        AgentType resolvedType = resolveAgentType(agentName, agentType);
+
+        String targetItemName = itemName;
+        if ((targetItemName == null || targetItemName.isBlank()) && fullTagPath != null && !fullTagPath.isBlank()) {
+            targetItemName = KepwareNameHelper.toIoTItemName(fullTagPath.trim());
+        }
+        if ((targetItemName == null || targetItemName.isBlank()) && signalId != null) {
+            SignalEntity signal = signalRepository.findById(signalId)
+                    .orElseThrow(() -> new EntityNotFoundException("Signal not found: " + signalId));
+            targetItemName = signal.getIotItemName();
+        }
+        if (targetItemName == null || targetItemName.isBlank()) {
+            throw new IllegalArgumentException("One of itemName, fullTagPath, or signalId must be provided");
+        }
+        KepwareNameHelper.validateKepwareName(targetItemName, "IoT item name");
+
+        kepwareClient.deleteIfExists(IOT_GATEWAY, toCollection(resolvedType), agentName, IOT_ITEMS, targetItemName);
+    }
+
     public void bindSignalToGateway(SignalEntity signal) {
         ensureDefaultAgentsExistOnKepware();
 
         String mqttAgentName = resolveMqttAgentName(signal.getPublishMode());
-        upsertIoTItem(MQTT_CLIENTS, mqttAgentName, signal);
+        upsertIoTItem(
+                MQTT_CLIENTS,
+                mqttAgentName,
+                signal.getIotItemName(),
+                signal.getFullTagPath(),
+                Math.max(10, signal.getScanRateMs()),
+                signal.getDeadbandPercent(),
+                signal.getPublishMode() == PublishMode.CYCLE,
+                true
+        );
 
         String restAgentName = kepwareProperties.gatewayRest().defaultAgentName();
         if (signal.isRestExposed()) {
-            upsertIoTItem(REST_SERVERS, restAgentName, signal);
+            upsertIoTItem(
+                    REST_SERVERS,
+                    restAgentName,
+                    signal.getIotItemName(),
+                    signal.getFullTagPath(),
+                    Math.max(10, signal.getScanRateMs()),
+                    signal.getDeadbandPercent(),
+                    signal.getPublishMode() == PublishMode.CYCLE,
+                    true
+            );
         } else {
             kepwareClient.deleteIfExists(IOT_GATEWAY, REST_SERVERS, restAgentName, IOT_ITEMS, signal.getIotItemName());
         }
@@ -219,16 +311,24 @@ public class IoTGatewayService {
         }
     }
 
-    private void upsertIoTItem(String agentCollection, String agentName, SignalEntity signal) {
-        String itemName = signal.getIotItemName();
+    private void upsertIoTItem(
+            String agentCollection,
+            String agentName,
+            String itemName,
+            String fullTagPath,
+            int scanRateMs,
+            double deadbandPercent,
+            boolean sendEveryScan,
+            boolean enabled
+    ) {
         Map<String, Object> itemPayload = new LinkedHashMap<>();
         itemPayload.put("common.ALLTYPES_NAME", itemName);
-        itemPayload.put("iot_gateway.IOT_ITEM_SERVER_TAG", signal.getFullTagPath());
-        itemPayload.put("iot_gateway.IOT_ITEM_ENABLED", true);
+        itemPayload.put("iot_gateway.IOT_ITEM_SERVER_TAG", fullTagPath);
+        itemPayload.put("iot_gateway.IOT_ITEM_ENABLED", enabled);
         itemPayload.put("iot_gateway.IOT_ITEM_USE_SCAN_RATE", true);
-        itemPayload.put("iot_gateway.IOT_ITEM_SCAN_RATE_MS", Math.max(10, signal.getScanRateMs()));
-        itemPayload.put("iot_gateway.IOT_ITEM_DEADBAND_PERCENT", signal.getDeadbandPercent());
-        itemPayload.put("iot_gateway.IOT_ITEM_SEND_EVERY_SCAN", signal.getPublishMode() == PublishMode.CYCLE);
+        itemPayload.put("iot_gateway.IOT_ITEM_SCAN_RATE_MS", Math.max(10, scanRateMs));
+        itemPayload.put("iot_gateway.IOT_ITEM_DEADBAND_PERCENT", deadbandPercent);
+        itemPayload.put("iot_gateway.IOT_ITEM_SEND_EVERY_SCAN", sendEveryScan);
 
         if (kepwareClient.exists(IOT_GATEWAY, agentCollection, agentName, IOT_ITEMS, itemName)) {
             itemPayload.remove("common.ALLTYPES_NAME");
@@ -237,6 +337,39 @@ public class IoTGatewayService {
         } else {
             kepwareClient.post(itemPayload, IOT_GATEWAY, agentCollection, agentName, IOT_ITEMS);
         }
+    }
+
+    private AgentType resolveAgentType(String agentName, AgentType requestedType) {
+        if (requestedType != null) {
+            return requestedType;
+        }
+        return agentRepository.findByName(agentName)
+                .map(IoTGatewayAgentEntity::getAgentType)
+                .orElseGet(() -> {
+                    if (kepwareClient.exists(IOT_GATEWAY, MQTT_CLIENTS, agentName)) {
+                        return AgentType.MQTT_CLIENT;
+                    }
+                    if (kepwareClient.exists(IOT_GATEWAY, REST_SERVERS, agentName)) {
+                        return AgentType.REST_SERVER;
+                    }
+                    throw new EntityNotFoundException("IoT Gateway agent not found: " + agentName);
+                });
+    }
+
+    private boolean resolveDefaultSendEveryScan(String agentName, AgentType agentType, SignalEntity signal) {
+        if (signal != null) {
+            return signal.getPublishMode() == PublishMode.CYCLE;
+        }
+        if (agentType == AgentType.MQTT_CLIENT) {
+            return agentRepository.findByName(agentName)
+                    .map(a -> "INTERVAL".equalsIgnoreCase(a.getPublishType()))
+                    .orElse(false);
+        }
+        return false;
+    }
+
+    private String toCollection(AgentType agentType) {
+        return agentType == AgentType.REST_SERVER ? REST_SERVERS : MQTT_CLIENTS;
     }
 
     private String resolveMqttAgentName(PublishMode mode) {

@@ -66,6 +66,26 @@ class KepwareFlowIntegrationTest {
                     return new MockResponse().setResponseCode(201);
                 }
                 if ("GET".equals(method) && path != null) {
+                    if (path.endsWith("/iot_items")) {
+                        String prefix = path + "/";
+                        StringBuilder json = new StringBuilder("[");
+                        boolean first = true;
+                        for (String r : createdResources) {
+                            if (r.startsWith(prefix)) {
+                                if (!first) {
+                                    json.append(",");
+                                }
+                                json.append("{\"common.ALLTYPES_NAME\":\"")
+                                        .append(r.substring(prefix.length()))
+                                        .append("\"}");
+                                first = false;
+                            }
+                        }
+                        json.append("]");
+                        return new MockResponse()
+                                .setHeader(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+                                .setBody(json.toString());
+                    }
                     if (createdResources.contains(path)) {
                         return new MockResponse()
                                 .setHeader(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
@@ -159,6 +179,43 @@ class KepwareFlowIntegrationTest {
                         .content("{\"signalId\":1,\"value\":99}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true));
+
+        // 5b. Register existing Signal into a custom MQTT agent, list items, and unregister
+        mockMvc.perform(post("/api/v1/iot-gateway/mqtt-clients")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "name": "MqttCustomAgent",
+                                  "publishMode": "CYCLE",
+                                  "topic": "iot/telemetry/custom",
+                                  "rateMs": 1000
+                                }
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.name").value("MqttCustomAgent"));
+
+        mockMvc.perform(post("/api/v1/iot-gateway/items")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "agentName": "MqttCustomAgent",
+                                  "signalId": 1,
+                                  "scanRateMs": 500
+                                }
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.itemName").value("SimCh_Dev1_Grp1_Temp"))
+                .andExpect(jsonPath("$.fullTagPath").value("SimCh.Dev1.Grp1.Temp"))
+                .andExpect(jsonPath("$.agentType").value("MQTT_CLIENT"));
+
+        mockMvc.perform(get("/api/v1/iot-gateway/items").param("agentName", "MqttCustomAgent"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0]['common.ALLTYPES_NAME']").value("SimCh_Dev1_Grp1_Temp"));
+
+        mockMvc.perform(delete("/api/v1/iot-gateway/items")
+                        .param("agentName", "MqttCustomAgent")
+                        .param("signalId", "1"))
+                .andExpect(status().isNoContent());
 
         // 6. Delete Device (should clean up iot_items first)
         mockMvc.perform(delete("/api/v1/devices/1"))

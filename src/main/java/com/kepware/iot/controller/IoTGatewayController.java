@@ -1,8 +1,10 @@
 package com.kepware.iot.controller;
 
+import com.kepware.iot.domain.AgentType;
 import com.kepware.iot.dto.IoTGatewayDtos.*;
 import com.kepware.iot.service.IoTGatewayService;
 import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -46,5 +48,30 @@ public class IoTGatewayController {
     @GetMapping("/kepware/rest-servers")
     public List<Map<String, Object>> listKepwareRestServers() {
         return ioTGatewayService.listKepwareRestServers();
+    }
+
+    @PostMapping("/items")
+    public RegisterGatewayTagResponse registerTag(@Valid @RequestBody RegisterGatewayTagRequest request) {
+        return ioTGatewayService.registerTag(request);
+    }
+
+    @GetMapping("/items")
+    public List<Map<String, Object>> listAgentItems(
+            @RequestParam String agentName,
+            @RequestParam(required = false) AgentType agentType
+    ) {
+        return ioTGatewayService.listAgentItems(agentName, agentType);
+    }
+
+    @DeleteMapping("/items")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void unregisterTag(
+            @RequestParam String agentName,
+            @RequestParam(required = false) AgentType agentType,
+            @RequestParam(required = false) Long signalId,
+            @RequestParam(required = false) String fullTagPath,
+            @RequestParam(required = false) String itemName
+    ) {
+        ioTGatewayService.unregisterTag(agentName, agentType, signalId, fullTagPath, itemName);
     }
 }

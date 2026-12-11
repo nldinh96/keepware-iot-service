@@ -1,0 +1,24 @@
+meta {
+  name: Trigger Reconcile Now
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/api/v1/dlp/reconcile
+  body: none
+  auth: none
+}
+
+docs {
+  # Kích hoạt thủ công Failover Reconcile Job
+
+  Bình thường `FailoverReconcileJob` tự chạy định kỳ mỗi 2 giây (`dlp.reconcile.fixed-delay-ms: 2000`).
+  API này cho phép ép chạy ngay 1 batch (`SELECT ... WHERE synced = false FOR UPDATE SKIP LOCKED` -> Dedup `SHA-256` -> `processed_telemetry` -> `UPDATE synced = true`).
+
+  ### Response
+  - `claimedRows`: Số dòng lấy được từ `kepware_failover_raw`.
+  - `inserted`: Số dòng mới ghi vào `processed_telemetry`.
+  - `duplicatesSkipped`: Số dòng trùng đã bị Dedup Engine bỏ qua.
+  - `dlqCount`: Số dòng lỗi đẩy sang `telemetry_dlq`.
+}

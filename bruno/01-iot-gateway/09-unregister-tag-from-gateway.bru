@@ -1,0 +1,16 @@
+meta {
+  name: Unregister Tag from Gateway
+  type: http
+  seq: 9
+}
+
+delete {
+  url: {{baseUrl}}/api/v1/iot-gateway/items?agentName=MqttCustomAgent&signalId={{cycleSignalId}}
+  body: none
+  auth: none
+}
+
+params:query {
+  agentName: MqttCustomAgent
+  signalId: {{cycleSignalId}}
+}

@@ -1,0 +1,23 @@
+meta {
+  name: List Telemetry DLQ
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{baseUrl}}/api/v1/dlp/dlq?limit=20
+  body: none
+  auth: none
+}
+
+params:query {
+  limit: 20
+}
+
+docs {
+  # Xem danh sách Dead Letter Queue (telemetry_dlq)
+
+  Hiển thị các bản ghi payload lỗi JSON / thiếu trường bắt buộc từ MQTT hoặc `kepware_failover_raw` (kịch bản Demo S6).
+
+  Mỗi dòng lưu nguyên `raw_payload`, `topic`, `source_path` và `error_message` để audit hoặc replay sau khi sửa.
+}

@@ -1,0 +1,22 @@
+meta {
+  name: Register Tag to Gateway
+  type: http
+  seq: 7
+}
+
+post {
+  url: {{baseUrl}}/api/v1/iot-gateway/items
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "agentName": "MqttCycleAgent",
+    "signalId": {{cycleSignalId}},
+    "scanRateMs": 1000,
+    "deadbandPercent": 0.0,
+    "sendEveryScan": true,
+    "enabled": true
+  }
+}

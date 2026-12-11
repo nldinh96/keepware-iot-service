@@ -72,4 +72,27 @@ public final class IoTGatewayDtos {
             IoTGatewayAgentResponse onchangeAgent,
             IoTGatewayAgentResponse restServer
     ) {}
+
+    public record RegisterGatewayTagRequest(
+            @NotBlank String agentName,
+            AgentType agentType,
+            Long signalId,
+            String fullTagPath,
+            String itemName,
+            Integer scanRateMs,
+            Double deadbandPercent,
+            Boolean sendEveryScan,
+            Boolean enabled
+    ) {}
+
+    public record RegisterGatewayTagResponse(
+            String agentName,
+            AgentType agentType,
+            String itemName,
+            String fullTagPath,
+            int scanRateMs,
+            double deadbandPercent,
+            boolean sendEveryScan,
+            boolean enabled
+    ) {}
 }

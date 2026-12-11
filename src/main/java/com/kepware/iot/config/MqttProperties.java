@@ -10,5 +10,25 @@ public record MqttProperties(
         String username,
         String password,
         String cycleTopic,
-        String onchangeTopic
-) {}
+        String onchangeTopic,
+        Boolean cleanSession,
+        Boolean manualAcks,
+        Integer qos,
+        Integer keepAliveIntervalSec
+) {
+    public boolean isCleanSession() {
+        return cleanSession != null && cleanSession;
+    }
+
+    public boolean isManualAcks() {
+        return manualAcks == null || manualAcks;
+    }
+
+    public int resolvedQos() {
+        return qos != null ? qos : 1;
+    }
+
+    public int resolvedKeepAliveIntervalSec() {
+        return keepAliveIntervalSec != null ? keepAliveIntervalSec : 15;
+    }
+}

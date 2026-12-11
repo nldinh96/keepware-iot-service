@@ -1,0 +1,26 @@
+meta {
+  name: Recent Processed Telemetry
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/api/v1/dlp/recent?tagPath=DemoDlp.Sim01.RampSeq&limit=30
+  body: none
+  auth: none
+}
+
+params:query {
+  tagPath: DemoDlp.Sim01.RampSeq
+  limit: 30
+}
+
+docs {
+  # Xem các bản ghi mới nhất trong processed_telemetry
+
+  Trả về danh sách bản ghi mới nhất đã qua Dedup Engine (sắp xếp theo `source_ts DESC, id DESC`), gồm `idempotency_key` (SHA-256), `ingest_source` (`MQTT` hoặc `FAILOVER`), `tag_value`, `quality`, `source_ts`.
+
+  ### Query Params
+  - `tagPath` *(tùy chọn)*: Lọc theo tag cụ thể; bỏ chọn nếu muốn xem tất cả tag.
+  - `limit` *(mặc định 30, tối đa 500)*: Số dòng trả về.
+}

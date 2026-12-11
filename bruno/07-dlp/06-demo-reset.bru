@@ -1,0 +1,19 @@
+meta {
+  name: Reset Demo DLP Tables
+  type: http
+  seq: 6
+}
+
+delete {
+  url: {{baseUrl}}/api/v1/dlp/demo-reset
+  body: none
+  auth: none
+}
+
+docs {
+  # Xóa sạch dữ liệu DLP để chạy lại Demo
+
+  Xóa toàn bộ các bảng telemetry DLP (`processed_telemetry`, `kepware_failover_raw`, `telemetry_dlq`) và reset các bộ đếm runtime (`mqttDuplicatesSkipped`, `failoverDuplicatesSkipped`, ...) về `0`.
+
+  *(Không ảnh hưởng tới cấu hình `kepware_channels`, `kepware_devices`, `kepware_signals`, `iot_gateway_agents`).*
+}

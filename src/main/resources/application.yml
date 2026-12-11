@@ -48,9 +48,21 @@ mqtt:
   password: ${MQTT_PASS:}
   cycle-topic: ${MQTT_CYCLE_TOPIC:iot/telemetry/cycle}
   onchange-topic: ${MQTT_ONCHANGE_TOPIC:iot/telemetry/onchange}
+  clean-session: ${MQTT_CLEAN_SESSION:false}
+  manual-acks: ${MQTT_MANUAL_ACKS:true}
+  qos: ${MQTT_QOS:1}
+  keep-alive-interval-sec: ${MQTT_KEEP_ALIVE_SEC:15}
+
+dlp:
+  reconcile:
+    enabled: ${DLP_RECONCILE_ENABLED:true}
+    fixed-delay-ms: ${DLP_RECONCILE_DELAY_MS:2000}
+    batch-size: ${DLP_RECONCILE_BATCH_SIZE:500}
+  dedup:
+    timestamp-precision-ms: ${DLP_DEDUP_TS_PRECISION_MS:1}
 
 influx:
-  enabled: ${INFLUX_ENABLED:true}
+  enabled: ${INFLUX_ENABLED:false}
   url: ${INFLUX_URL:http://127.0.0.1:8086}
   token: ${INFLUX_TOKEN:dev-token}
   org: ${INFLUX_ORG:iiot}
